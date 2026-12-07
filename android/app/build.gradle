@@ -1,0 +1,67 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The Android app is a Trusted Web Activity: it opens the MapBoard web app full-screen
+// (no browser bar) in the phone's Chrome, so web and app always run the same code.
+def host = (project.findProperty('mapboardHost') ?: System.getenv('MAPBOARD_HOST') ?: 'mapboard.example.in').toString()
+def appId = (project.findProperty('mapboardAppId') ?: System.getenv('MAPBOARD_APP_ID') ?: 'in.mapboard.app').toString()
+
+android {
+    namespace 'in.mapboard.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId appId
+        minSdk 21
+        targetSdk 35
+        versionCode((project.findProperty('mapboardVersionCode') ?: '1').toString().toInteger())
+        versionName((project.findProperty('mapboardVersionName') ?: '0.1.0').toString())
+
+        manifestPlaceholders = [
+            hostName : host,
+            launchUrl: "https://${host}/?source=android",
+        ]
+        resValue 'string', 'hostName', host
+        resValue 'string', 'launchUrl', "https://${host}/?source=android"
+        resValue 'string', 'providerAuthority', "${appId}.fileprovider"
+        // Digital Asset Links: tells Android this app and https://<host> belong together.
+        resValue 'string', 'assetStatements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"https://${host}\\\"}}]"
+    }
+
+    signingConfigs {
+        release {
+            // Set by CI from GitHub secrets (see .github/workflows/android.yml). Without them
+            // the release build falls back to the debug key: fine for testing, not for the Play Store.
+            def ks = System.getenv('ANDROID_KEYSTORE_PATH')
+            if (ks) {
+                storeFile file(ks)
+                storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('ANDROID_KEY_ALIAS')
+                keyPassword System.getenv('ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            signingConfig System.getenv('ANDROID_KEYSTORE_PATH') ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        resValues true
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
