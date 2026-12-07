@@ -21,7 +21,7 @@ const CATEGORY_FILTERS: { id: Category; label: string }[] = [
 ];
 const CATEGORY_LABEL = Object.fromEntries(CATEGORY_FILTERS.map((f) => [f.id, f.label])) as Record<Category, string>;
 
-const fmtDistance = (m: number) => (m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
+const fmtDistance = (m: number) => (m < 0 ? 'Shared link' : m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 const digits = (phone: string) => phone.replace(/\D/g, '');
 const cleanName = (name: string) => name.replace(/^\[Demo\]\s*/, '');
 const initials = (name: string) => cleanName(name).split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
@@ -137,8 +137,21 @@ export default function MapApp() {
     });
     map.current = m;
     setSaved(savedIds());
+
+    // Shared links and QR standees: /?shop=<listing id> opens that shop's card.
+    const shopId = new URLSearchParams(window.location.search).get('shop');
+    if (shopId) {
+      fetch(`/api/listings/${encodeURIComponent(shopId)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((item: FeedItem | null) => {
+          if (!item) { setError('That shop is not on the map right now.'); return; }
+          m.jumpTo({ center: [item.listing.lng, item.listing.lat], zoom: 17 });
+          open(item);
+        })
+        .catch(() => {});
+    }
     return () => { m.remove(); map.current = null; };
-  }, []);
+  }, [open]);
 
   useEffect(() => {
     const m = map.current;
@@ -355,7 +368,7 @@ function ListingCard({ item, saved, onSave, onClose }: { item: FeedItem; saved: 
           <div className="card-title">
             <h2 className="display">{cleanName(l.name)}</h2>
             <p className="muted">
-              {CATEGORY_LABEL[l.category]} · {fmtDistance(item.distanceM)}
+              {CATEGORY_LABEL[l.category]}{item.distanceM >= 0 && ` · ${fmtDistance(item.distanceM)}`}
               {item.openNow === true && <b className="open"> · Open now</b>}
               {item.openNow === false && <b className="closed"> · Closed</b>}
               {hours && ` · ${hours.replace('Open till', 'till')}`}

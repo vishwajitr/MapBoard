@@ -11,8 +11,9 @@ interface Row {
 }
 interface Payment { id: string; format: string; price_inr: number; upi_utr_claimed: string | null; name: string; phone: string }
 interface Report { listingId: string; name: string; phone: string; text: string; sendUrl: string }
+interface Deals { text: string; telegramUrl: string; whatsappUrl: string }
 
-const TABS = ['pending', 'suspended', 'approved', 'rejected', 'payments', 'reports'] as const;
+const TABS = ['pending', 'suspended', 'approved', 'rejected', 'payments', 'reports', 'deals'] as const;
 type Tab = (typeof TABS)[number];
 
 const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
@@ -23,6 +24,7 @@ export default function AdminPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
+  const [deals, setDeals] = useState<Deals | null>(null);
   const [msg, setMsg] = useState('');
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
@@ -39,6 +41,7 @@ export default function AdminPage() {
     if (!token) return;
     if (tab === 'payments') setPayments(await get('/api/admin/payments'));
     else if (tab === 'reports') setReports(await get('/api/admin/reports'));
+    else if (tab === 'deals') setDeals(await get('/api/admin/deals'));
     else setRows(await get(`/api/admin/listings?status=${tab}`));
   }, [token, tab, get]);
   useEffect(() => { load(); }, [load]);
@@ -114,7 +117,19 @@ export default function AdminPage() {
         </>
       )}
 
-      {tab !== 'payments' && tab !== 'reports' && (
+      {tab === 'deals' && deals && (
+        <div className="admin-item">
+          <p className="muted">Today&apos;s round-up for your Telegram channel and society WhatsApp groups.</p>
+          <pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontSize: '0.8125rem' }}>{deals.text}</pre>
+          <div className="row">
+            <button className="btn primary" onClick={() => navigator.clipboard.writeText(deals.text).then(() => setMsg('Copied'))}>Copy</button>
+            <a className="btn" href={deals.telegramUrl} target="_blank" rel="noreferrer">Share on Telegram</a>
+            <a className="btn wa" href={deals.whatsappUrl} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+          </div>
+        </div>
+      )}
+
+      {!['payments', 'reports', 'deals'].includes(tab) && (
         <>
           {rows?.length === 0 && <p className="muted">Nothing here.</p>}
           {rows?.map((r) => (
@@ -142,6 +157,7 @@ export default function AdminPage() {
                   <>
                     <a className="btn wa" href={welcome(r)} target="_blank" rel="noreferrer">Send owner link</a>
                     <a className="btn" href={`/my/${r.owner_token}`} target="_blank" rel="noreferrer">Owner stats</a>
+                    <a className="btn" href={`/standee/${r.id}`} target="_blank" rel="noreferrer">Print QR standee</a>
                     <button className="btn" onClick={() => act(r.id, 'suspend')}>Suspend</button>
                   </>
                 )}
