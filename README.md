@@ -11,7 +11,7 @@ Design and UX plan (7 screens, clickable): https://claude.ai/artifact/HALcw1eSWs
 | --- | --- | --- |
 | Residents | `/` | Map with pins, road billboards, filters (open now, within 1 km, category), deal of the day, Nearby list with one spotlight per visit, saved shops, shop card with Call / WhatsApp / Directions / Instagram, report button |
 | Shops & creators | `/join` | 2-step signup: details + GPS or pin location, then plan. Gets a private stats link |
-| Shop owner | `/my/<token>` | Plain-words stats: saw your shop, opened your card, saved your deal, calls + WhatsApp chats, directions, compared with the period before; change the offer line |
+| Shop owner | `/my/<token>` | Plain-words stats: saw your shop, opened your card, saved your deal, calls + WhatsApp chats, directions, compared with the period before; send a new offer line for approval |
 | Shop owner | `/pay/<id>` | Pay by UPI (button + QR), then enter the UTR |
 | Shop counter | `/standee/<id>` | Printable A6 card: "Find our offers on MapBoard" + QR that opens the shop's card (`/?shop=<id>`) |
 | You | `/admin` | Approve / reject / suspend listings, send owner links, print standees, confirm UPI payments, send Monday reports, copy today's deals round-up for Telegram / WhatsApp groups |
@@ -29,6 +29,7 @@ The ad rule engine (`lib/ruleEngine.ts`) picks what each visitor sees. It ranks 
 | Payments | UPI deep link + QR to your own UPI ID; you confirm the UTR in `/admin` | Razorpay (`lib/razorpay.ts`, ~2% per payment) for automatic confirmation |
 | Monday reports | `wa.me` links: `/admin` › reports, tap Send | WhatsApp Cloud API (Meta charges per template message) |
 | Owner login | Secret link per shop, no OTP or SMS cost | none |
+| Admin alerts | Email over any SMTP: Gmail app password or Brevo free plan (`SMTP_URL`). New signups and offer changes, each offer change with a review link | none |
 | Fonts and icons | Inter + Space Grotesk (SIL OFL), hand-written SVG icons | none |
 
 Nobody is charged while `PAYMENTS_ENABLED=false`: every plan is recorded at ₹0. The first 30 shops get a free 60-day Boost either way. Switch it on once the map has about 2,000 weekly users.
@@ -54,6 +55,10 @@ Monday job (cron on the VPS, 9:00 IST):
 ```
 
 It expires finished plans, frees billboard slots held by bookings left unpaid for 7 days, and prints each report with a Send link. The same list is in `/admin` › reports.
+
+## Offer changes need your approval
+
+When an owner edits their offer on `/my/<token>`, the old offer stays live and you get an email with a review link (at most one email per shop every 15 minutes). The link opens a page showing the current and new offer side by side, with Approve and Reject buttons. Opening the link changes nothing, so email scanners can't approve by accident. If the owner edits again before you decide, the same link shows the latest text, and an Approve for text you didn't see is refused. Without email set up, use `/admin` › offers.
 
 ## Deploy on your VPS (Hostinger or any Ubuntu server)
 

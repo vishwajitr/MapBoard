@@ -9,7 +9,7 @@ export interface Counts {
   directions: number;
 }
 export interface OwnerStats {
-  listing: { id: string; name: string; offer: string | null; status: string; category: string };
+  listing: { id: string; name: string; offer: string | null; pending_offer: string | null; status: string; category: string };
   days: number;
   now: Counts;
   before: Counts;     // the same length of time just before
@@ -33,7 +33,7 @@ const toCounts = (r: any, p: string): Counts => ({
 
 export async function ownerStats(db: Pool, token: string, days: number): Promise<OwnerStats | null> {
   if (!/^[a-f0-9]{32}$/.test(token)) return null;
-  const l = await db.query(`SELECT id, name, offer, status, category FROM listings WHERE owner_token = $1`, [token]);
+  const l = await db.query(`SELECT id, name, offer, pending_offer, status, category FROM listings WHERE owner_token = $1`, [token]);
   if (!l.rowCount) return null;
   const listing = l.rows[0];
 

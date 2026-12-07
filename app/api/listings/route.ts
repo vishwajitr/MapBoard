@@ -4,6 +4,7 @@ import { signupSchema } from '@/lib/validation';
 import { bad } from '@/lib/http';
 import { LAUNCH, PLAN_FORMAT, PLANS, paymentsEnabled } from '@/lib/pricing';
 import { freeSlots } from '@/lib/placements';
+import { publicUrl, sendAdminMail } from '@/lib/mail';
 
 const AREA_ID = process.env.AREA_ID ?? 'mira-road-east';
 
@@ -72,6 +73,12 @@ export async function POST(req: Request) {
       );
       return { listingId, ownerUrl, placement: placement.rows[0] };
     });
+    // Sent after the signup is saved; a mail failure is logged and never loses a signup.
+    await sendAdminMail(
+      `MapBoard: new ${d.kind} to review: ${d.name}`,
+      `${d.name} (${d.category}, ${d.phone}) signed up${result.placement ? ` with ${result.placement.format}` : ''}.\n` +
+      `Offer: ${d.offer || '(none)'}\n\nReview it: ${publicUrl(req)}/admin`,
+    );
     return NextResponse.json(result, { status: 201 });
   } catch (e) {
     if (e instanceof UserError) return bad(e.message, e.status);

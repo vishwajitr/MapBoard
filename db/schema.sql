@@ -107,3 +107,11 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS owner_token TEXT NOT NULL UNIQUE D
 ALTER TABLE events DROP CONSTRAINT IF EXISTS events_type_check;
 ALTER TABLE events ADD CONSTRAINT events_type_check CHECK (type IN
   ('view', 'tap', 'call', 'whatsapp', 'directions', 'instagram', 'save', 'report'));
+
+-- Offer changes from the owner's stats page wait for approval (the live offer stays until then).
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pending_offer TEXT;
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS pending_offer_at TIMESTAMPTZ;
+-- One-time secret for the approve link emailed to the admin; replaced by each new change.
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS offer_review_token TEXT UNIQUE;
+-- When the admin was last emailed about this listing's pending offer (throttles mail).
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS offer_mail_at TIMESTAMPTZ;

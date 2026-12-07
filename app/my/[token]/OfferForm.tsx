@@ -2,9 +2,11 @@
 
 import { useState } from 'react';
 
-export default function OfferForm({ token, initial }: { token: string; initial: string | null }) {
-  const [offer, setOffer] = useState(initial ?? '');
-  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+/** Owner proposes a new offer. It goes live after MapBoard approves it (usually within a few hours). */
+export default function OfferForm({ token, live, pending: initialPending }: { token: string; live: string | null; pending: string | null }) {
+  const [offer, setOffer] = useState(initialPending ?? live ?? '');
+  const [pending, setPending] = useState(initialPending);
+  const [state, setState] = useState<'idle' | 'saving' | 'error'>('idle');
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -12,8 +14,11 @@ export default function OfferForm({ token, initial }: { token: string; initial: 
     const res = await fetch(`/api/my/${token}`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ offer }),
     }).catch(() => null);
-    setState(res?.ok ? 'saved' : 'error');
+    if (res?.ok) { setPending((await res.json()).pendingOffer ?? offer); setState('idle'); }
+    else setState('error');
   }
+
+  const unchanged = offer.trim() === (pending ?? live ?? '');
 
   return (
     <form className="offer-form" onSubmit={save}>
@@ -22,10 +27,17 @@ export default function OfferForm({ token, initial }: { token: string; initial: 
         <input className="input" value={offer} maxLength={120} placeholder="e.g. Kaju katli ₹50 off per kg"
           onChange={(e) => { setOffer(e.target.value); setState('idle'); }} />
       </label>
-      <button className="btn gold" disabled={state === 'saving'}>
-        {state === 'saving' ? 'Saving…' : state === 'saved' ? 'Saved. It is live now.' : 'Update offer'}
+      {pending !== null && pending !== undefined && (
+        <p className="pending-note">
+          <b>Waiting for approval:</b> &ldquo;{pending || 'remove offer'}&rdquo;. Until then people see
+          {live ? <> &ldquo;{live}&rdquo;.</> : ' no offer.'}
+        </p>
+      )}
+      <button className="btn gold" disabled={state === 'saving' || unchanged}>
+        {state === 'saving' ? 'Sending…' : 'Send new offer for approval'}
       </button>
-      {state === 'error' && <span className="error">Could not save. Try again.</span>}
+      {state === 'error' && <span className="error">Could not send. Try again.</span>}
+      <small className="muted">We check every offer so people can trust MapBoard. Usually approved within a few hours.</small>
     </form>
   );
 }

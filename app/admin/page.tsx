@@ -12,9 +12,10 @@ interface Row {
 }
 interface Payment { id: string; format: string; price_inr: number; upi_utr_claimed: string | null; name: string; phone: string }
 interface Report { listingId: string; name: string; phone: string; text: string; sendUrl: string }
+interface OfferChange { id: string; name: string; offer: string | null; pending_offer: string }
 interface Deals { text: string; telegramUrl: string; whatsappUrl: string }
 
-const TABS = ['pending', 'suspended', 'approved', 'rejected', 'payments', 'reports', 'deals'] as const;
+const TABS = ['pending', 'offers', 'suspended', 'approved', 'rejected', 'payments', 'reports', 'deals'] as const;
 type Tab = (typeof TABS)[number];
 
 const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
@@ -26,6 +27,7 @@ export default function AdminPage() {
   const [payments, setPayments] = useState<Payment[] | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
   const [deals, setDeals] = useState<Deals | null>(null);
+  const [offers, setOffers] = useState<OfferChange[] | null>(null);
   const [msg, setMsg] = useState('');
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
@@ -43,6 +45,7 @@ export default function AdminPage() {
     if (tab === 'payments') setPayments(await get('/api/admin/payments'));
     else if (tab === 'reports') setReports(await get('/api/admin/reports'));
     else if (tab === 'deals') setDeals(await get('/api/admin/deals'));
+    else if (tab === 'offers') setOffers(await get('/api/admin/offers'));
     else setRows(await get(`/api/admin/listings?status=${tab}`));
   }, [token, tab, get]);
   useEffect(() => { load(); }, [load]);
@@ -130,7 +133,25 @@ export default function AdminPage() {
         </div>
       )}
 
-      {!['payments', 'reports', 'deals'].includes(tab) && (
+      {tab === 'offers' && (
+        <>
+          <p className="muted">Offer changes from shop owners. The old offer stays live until you approve. (You also get each one by email.)</p>
+          {offers?.length === 0 && <p className="muted">Nothing waiting.</p>}
+          {offers?.map((o) => (
+            <div key={o.id} className="admin-item">
+              <b>{o.name}</b>
+              <span className="muted">Now: {o.offer || 'no offer'}</span>
+              <span>New: <b>{o.pending_offer || 'remove the offer'}</b></span>
+              <div className="row">
+                <button className="btn primary" onClick={() => post('/api/admin/offers', { id: o.id, action: 'approve', expected: o.pending_offer })}>Approve</button>
+                <button className="btn" onClick={() => post('/api/admin/offers', { id: o.id, action: 'reject', expected: o.pending_offer })}>Reject</button>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
+      {!['payments', 'reports', 'deals', 'offers'].includes(tab) && (
         <>
           {rows?.length === 0 && <p className="muted">Nothing here.</p>}
           {rows?.map((r) => (

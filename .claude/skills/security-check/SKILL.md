@@ -36,7 +36,8 @@ Read the code around each hit; a grep match is not a finding until you confirm i
 | Secrets | No `.env*` file (other than `.env.example`) is tracked by git; no keys or tokens in code. | `git ls-files`, grep in scan |
 | Privacy | No resident location or personal data is stored; events hold only a random session id. | `app/api/events`, `db/schema.sql` |
 | Abuse | Write endpoints (`/api/events`, `/api/listings`, `/api/pay`, `/api/my`) are rate limited at nginx (`deploy/nginx.conf`). Session ids are made up by the browser, so nothing a visitor sends may hide, suspend or pay for a listing: reports only flag for admin review. | `deploy/nginx.conf`, `app/api/events/route.ts` |
-| Headers | `next.config.ts` sends the security headers on every page and `Referrer-Policy: no-referrer` on `/my`, `/pay`, `/admin` (their URLs or pages hold secrets). | `next.config.ts` |
+| Offer review | Owner offer changes never go live without approval. The emailed `/review/offer/<token>` link only shows a page (GET changes nothing, so mail scanners can't approve); the decision is a POST that must match the text the reviewer saw. Admin mail is throttled per shop. | `lib/offers.ts`, `app/review/**`, `app/api/review/**`, `app/api/my/**` |
+| Headers | `next.config.ts` sends the security headers on every page and `Referrer-Policy: no-referrer` on `/my`, `/pay`, `/admin`, `/review` (their URLs or pages hold secrets). | `next.config.ts` |
 
 Also run the built-in `/security-review` on the current branch's changes when one is available.
 

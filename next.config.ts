@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
       { source: '/my/:token*', headers: privatePages },
       { source: '/pay/:id*', headers: privatePages },
       { source: '/admin', headers: privatePages },
+      { source: '/review/:path*', headers: privatePages },
     ];
   },
 };

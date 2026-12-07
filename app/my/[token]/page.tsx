@@ -65,7 +65,7 @@ export default async function MyShop({ params, searchParams }: {
       </section>
       <p className="muted">&ldquo;Before&rdquo; means the {days} days before that.</p>
 
-      <OfferForm token={token} initial={s.listing.offer} />
+      <OfferForm token={token} live={s.listing.offer} pending={s.listing.pending_offer} />
 
       <section className="tip">
         <span>Tip</span>
