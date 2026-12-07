@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { safeUrl } from '@/lib/safeUrl';
 
 interface Placement { id: string; format: string; zone: string | null; price: number; days: number; status: string; paid: boolean }
 interface Row {
@@ -142,8 +143,9 @@ export default function AdminPage() {
               <span className="muted">
                 Location from {r.location_source}{r.gps_accuracy_m != null && ` (±${Math.round(r.gps_accuracy_m)} m)`} ·{' '}
                 <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}`} target="_blank" rel="noreferrer">check on map</a>
-                {r.photo_url && <> · <a href={r.photo_url} target="_blank" rel="noreferrer">photo</a></>}
-                {r.reel_url && <> · <a href={r.reel_url} target="_blank" rel="noreferrer">reel</a></>}
+                {safeUrl(r.photo_url) && <> · <a href={safeUrl(r.photo_url)!} target="_blank" rel="noopener noreferrer">photo</a></>}
+                {safeUrl(r.reel_url) && <> · <a href={safeUrl(r.reel_url)!} target="_blank" rel="noopener noreferrer">reel</a></>}
+                {(r.photo_url && !safeUrl(r.photo_url)) || (r.reel_url && !safeUrl(r.reel_url)) ? <b className="error"> · unsafe link blocked</b> : null}
               </span>
               {r.placements.map((p) => (
                 <span key={p.id} className="muted">

@@ -11,7 +11,8 @@
     "test": "vitest run",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
-    "report:weekly": "tsx --env-file-if-exists=.env.local scripts/weekly-report.ts"
+    "report:weekly": "tsx --env-file-if-exists=.env.local scripts/weekly-report.ts",
+    "security": "bash scripts/security-scan.sh"
   },
   "engines": {
     "node": ">=20"

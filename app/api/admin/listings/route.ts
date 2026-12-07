@@ -20,7 +20,7 @@ export async function GET(req: Request) {
                      FILTER (WHERE p.id IS NOT NULL), '[]') AS placements
        FROM listings l LEFT JOIN placements p ON p.listing_id = l.id
       WHERE l.status = $1
-      GROUP BY l.id ORDER BY l.created_at LIMIT 200`,
+      GROUP BY l.id ORDER BY l.reports_count DESC, l.created_at LIMIT 200`,
     [status],
   );
   return NextResponse.json(res.rows);

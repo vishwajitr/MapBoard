@@ -10,7 +10,9 @@ const phone = z
   .pipe(z.string().regex(/^\+91[6-9]\d{9}$/, 'Enter a 10-digit Indian mobile number'));
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().or(z.literal('').transform(() => undefined));
-const url = z.string().trim().url().max(500).optional().or(z.literal('').transform(() => undefined));
+// http(s) only: a "javascript:" link in a shop's photo or reel would run script when clicked.
+const url = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).trim().max(500).optional()
+  .or(z.literal('').transform(() => undefined));
 
 // Mira Road–Bhayandar and surroundings. Widen when new areas launch.
 const lat = z.coerce.number().min(19.2).max(19.36);

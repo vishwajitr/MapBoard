@@ -9,6 +9,7 @@ import { savedIds, sessionId, toggleSaved, track, trackViewOnce } from '@/lib/cl
 import { categoryIcon, type IconName } from '@/lib/icons';
 import { AREA_LAT, AREA_LNG, MAP_STYLE } from '@/lib/mapStyle';
 import Icon from './Icon';
+import { safeUrl } from '@/lib/safeUrl';
 
 const CATEGORY_FILTERS: { id: Category; label: string }[] = [
   { id: 'food', label: 'Food' },
@@ -46,8 +47,9 @@ function pinElement(item: FeedItem, onClick: () => void): HTMLElement {
   el.setAttribute('aria-label', `${l.name}${item.format === 'boost' ? ', promoted' : item.format === 'creator' ? ', creator' : ''}`);
   const face = document.createElement('span');
   face.className = 'pin-face';
-  if (item.format !== 'basic' && l.photoUrl) {
-    face.style.backgroundImage = `url("${encodeURI(l.photoUrl)}")`;
+  const photoUrl = safeUrl(l.photoUrl);
+  if (item.format !== 'basic' && photoUrl) {
+    face.style.backgroundImage = `url("${encodeURI(photoUrl)}")`;
   } else if (item.format === 'basic') {
     face.innerHTML = categoryIcon(l.category, 15); // constant markup from lib/icons
   } else {
@@ -355,7 +357,8 @@ function ListingCard({ item, saved, onSave, onClose }: { item: FeedItem; saved: 
     track({ listingId: l.id, placementId: item.placementId, type }, { flushNow: true });
   const [reported, setReported] = useState(false);
   const wa = `https://wa.me/${digits(l.whatsapp ?? l.phone)}?text=${encodeURIComponent(`Hi, I saw ${cleanName(l.name)} on MapBoard.`)}`;
-  const photo = item.imageUrl ?? l.photoUrl;
+  const photo = safeUrl(item.imageUrl) ?? safeUrl(l.photoUrl);
+  const reel = safeUrl(l.reelUrl);
   const hours = hoursLabel(item);
 
   return (
@@ -386,8 +389,8 @@ function ListingCard({ item, saved, onSave, onClose }: { item: FeedItem; saved: 
             <strong>{l.offer}</strong>
           </div>
         )}
-        {l.reelUrl && (
-          <a className="reel" href={l.reelUrl} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch reel</a>
+        {reel && (
+          <a className="reel" href={reel} target="_blank" rel="noopener noreferrer"><Icon name="play" size={16} /> Watch reel</a>
         )}
         <div className="actions">
           <a className="btn primary" href={`tel:${l.phone}`} onClick={() => act('call')}><Icon name="phone" size={18} />Call</a>

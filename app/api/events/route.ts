@@ -3,8 +3,6 @@ import { pool } from '@/lib/db';
 import { eventsSchema } from '@/lib/validation';
 import { bad } from '@/lib/http';
 
-/** Too many reports from different sessions hides a listing until an admin looks. */
-const AUTO_SUSPEND_REPORTS = 5;
 
 /** POST /api/events { sessionId, events: [{ listingId, placementId?, type }] } */
 export async function POST(req: Request) {
@@ -25,16 +23,17 @@ export async function POST(req: Request) {
 
   const reported = [...new Set(events.filter((e) => e.type === 'report').map((e) => e.listingId))];
   if (reported.length) {
+    // Reports only flag a listing for review (top of /admin › approved). They never hide it
+    // automatically: session ids are free to make up, so a rival could fake any number of them.
     await db.query(
-      `UPDATE listings l SET reports_count = sub.n,
-              status = CASE WHEN sub.n >= $2 AND l.status = 'approved' THEN 'suspended' ELSE l.status END
+      `UPDATE listings l SET reports_count = sub.n
          FROM (SELECT e.listing_id, count(DISTINCT e.session_id)::int AS n
                  FROM events e JOIN listings x ON x.id = e.listing_id
                 WHERE e.type = 'report' AND e.listing_id = ANY($1::uuid[])
                   AND e.created_at > coalesce(x.approved_at, x.created_at) -- reports since last review
                 GROUP BY e.listing_id) sub
         WHERE l.id = sub.listing_id`,
-      [reported, AUTO_SUSPEND_REPORTS],
+      [reported],
     );
   }
   return NextResponse.json({ ok: true });

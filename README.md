@@ -13,7 +13,10 @@ Design and UX plan (7 screens, clickable): https://claude.ai/artifact/HALcw1eSWs
 | Shops & creators | `/join` | 2-step signup: details + GPS or pin location, then plan. Gets a private stats link |
 | Shop owner | `/my/<token>` | Plain-words stats: saw your shop, opened your card, saved your deal, calls + WhatsApp chats, directions, compared with the period before; change the offer line |
 | Shop owner | `/pay/<id>` | Pay by UPI (button + QR), then enter the UTR |
-| You | `/admin` | Approve / reject / suspend listings, send owner links, confirm UPI payments, send Monday reports by WhatsApp |
+| Shop counter | `/standee/<id>` | Printable A6 card: "Find our offers on MapBoard" + QR that opens the shop's card (`/?shop=<id>`) |
+| You | `/admin` | Approve / reject / suspend listings, send owner links, print standees, confirm UPI payments, send Monday reports, copy today's deals round-up for Telegram / WhatsApp groups |
+
+The app is a PWA: residents can install it from Chrome ("Add to Home screen"), and it shows an offline screen without network.
 
 The ad rule engine (`lib/ruleEngine.ts`) picks what each visitor sees. It ranks Boost above Creator above basic pins, then nearest first, and rotates tied boosts between visitors. Billboards are capped at 5 per road, with a per-visit view cap. Spotlight shows once per visit, within 2 km. Deal of the day rotates daily.
 
@@ -52,9 +55,23 @@ Monday job (cron on the VPS, 9:00 IST):
 
 It expires finished plans, frees billboard slots held by bookings left unpaid for 7 days, and prints each report with a Send link. The same list is in `/admin` › reports.
 
+## Deploy on your VPS (Hostinger or any Ubuntu server)
+
+`deploy/setup-vps.sh` installs Postgres + PostGIS, nginx, free HTTPS (certbot) and pm2. `deploy/nginx.conf` adds rate limits on the write endpoints, and `deploy/ecosystem.config.cjs` keeps the app running.
+
+## Security
+
+Run the check before every deploy:
+
+```bash
+npm run security
+```
+
+It audits npm packages and scans the code for risky patterns. In Claude Code, `/security-check` (`.claude/skills/security-check/SKILL.md`) also walks through the manual checklist (SQL injection, XSS, admin/owner access, payments, secrets, abuse) and reports findings by severity.
+
 ## Notes
 
 - Billboard road coordinates in `scripts/seed.ts` are approximate. Check each one on the map before selling it.
 - Location never leaves the visitor's phone, except as the map centre used to fetch nearby pins. The server stores no location and no personal data for residents. Events carry a random per-tab id only.
-- Listings with reports from 5 different visitors are paused automatically until you review them.
+- Reported listings move to the top of `/admin` › approved with a count. They are never hidden automatically, so a rival can't take a shop down with fake reports.
 - Directions open Google Maps as a plain link (free, no API key).
