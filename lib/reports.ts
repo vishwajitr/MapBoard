@@ -6,11 +6,11 @@ export async function weeklyStats(db: Pool | PoolClient): Promise<WeeklyStats[]>
   const res = await db.query(`
     SELECT l.id, l.name, l.owner_token, coalesce(l.whatsapp, l.phone) AS phone,
            count(DISTINCT e.session_id) FILTER (WHERE e.type = 'view') AS views,
-           count(*) FILTER (WHERE e.type = 'tap') AS taps,
-           count(*) FILTER (WHERE e.type = 'call') AS calls,
-           count(*) FILTER (WHERE e.type = 'whatsapp') AS whatsapp,
-           count(*) FILTER (WHERE e.type = 'directions') AS directions,
-           count(*) FILTER (WHERE e.type = 'instagram') AS instagram,
+           count(DISTINCT e.session_id) FILTER (WHERE e.type = 'tap') AS taps,
+           count(DISTINCT e.session_id) FILTER (WHERE e.type = 'call') AS calls,
+           count(DISTINCT e.session_id) FILTER (WHERE e.type = 'whatsapp') AS whatsapp,
+           count(DISTINCT e.session_id) FILTER (WHERE e.type = 'directions') AS directions,
+           count(DISTINCT e.session_id) FILTER (WHERE e.type = 'instagram') AS instagram,
            count(DISTINCT e.session_id) FILTER (WHERE e.type = 'save') AS saves,
            pl.format AS plan, pl.ends_at AS plan_ends
       FROM listings l

@@ -5,7 +5,8 @@ module.exports = {
       name: 'mapboard',
       cwd: __dirname + '/..',
       script: 'node_modules/next/dist/bin/next',
-      args: 'start -p 3000',
+      // Listen on localhost only: all traffic must come through nginx (it sets the real client IP).
+      args: 'start -p 3000 -H 127.0.0.1',
       env: { NODE_ENV: 'production' },
       // Env vars come from .env.local / .env.production next to package.json (Next loads them).
       max_memory_restart: '400M',

@@ -1,8 +1,10 @@
 import type { Pool } from 'pg';
+import { isSuspicious, viewSignals } from './anomaly';
 
 export interface Counts {
-  saw: number;        // unique visitors whose screen showed the pin / billboard
-  opened: number;     // card opens
+// Every number is people (distinct visitors), not clicks: repeat taps by one person count once.
+  saw: number;        // visitors whose screen showed the pin / billboard
+  opened: number;     // opened the card
   saved: number;      // hearts ("liked your deal")
   calls: number;
   whatsapp: number;
@@ -15,15 +17,17 @@ export interface OwnerStats {
   before: Counts;     // the same length of time just before
   plan: { format: string; endsAt: Date; isTrial: boolean } | null;
   pendingPayment: { id: string; priceInr: number } | null;
+  /** Views jumped in a way that looks automated; shown as "being checked". */
+  underReview: boolean;
 }
 
 const COUNTS = (from: string, to: string) => `
   count(DISTINCT session_id) FILTER (WHERE type = 'view' AND ${from} AND ${to}) AS saw,
-  count(*) FILTER (WHERE type = 'tap' AND ${from} AND ${to}) AS opened,
+  count(DISTINCT session_id) FILTER (WHERE type = 'tap' AND ${from} AND ${to}) AS opened,
   count(DISTINCT session_id) FILTER (WHERE type = 'save' AND ${from} AND ${to}) AS saved,
-  count(*) FILTER (WHERE type = 'call' AND ${from} AND ${to}) AS calls,
-  count(*) FILTER (WHERE type = 'whatsapp' AND ${from} AND ${to}) AS whatsapp,
-  count(*) FILTER (WHERE type = 'directions' AND ${from} AND ${to}) AS directions`;
+  count(DISTINCT session_id) FILTER (WHERE type = 'call' AND ${from} AND ${to}) AS calls,
+  count(DISTINCT session_id) FILTER (WHERE type = 'whatsapp' AND ${from} AND ${to}) AS whatsapp,
+  count(DISTINCT session_id) FILTER (WHERE type = 'directions' AND ${from} AND ${to}) AS directions`;
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const toCounts = (r: any, p: string): Counts => ({
@@ -55,7 +59,9 @@ export async function ownerStats(db: Pool, token: string, days: number): Promise
       WHERE listing_id = $1 AND status = 'pending' AND price_inr > 0 AND paid_at IS NULL ORDER BY created_at DESC LIMIT 1`,
     [listing.id],
   );
+  const [signal] = await viewSignals(db, listing.id);
   return {
+    underReview: !!signal && isSuspicious(signal),
     listing, days,
     now: toCounts(stats.rows[0], 'now_'),
     before: toCounts(stats.rows[0], 'before_'),

@@ -13,9 +13,10 @@ interface Row {
 interface Payment { id: string; format: string; price_inr: number; upi_utr_claimed: string | null; name: string; phone: string }
 interface Report { listingId: string; name: string; phone: string; text: string; sendUrl: string }
 interface OfferChange { id: string; name: string; offer: string | null; pending_offer: string }
+interface Check { listingId: string; name: string; views24h: number; baselineDaily: number; top3Share: number; openRate: number }
 interface Deals { text: string; telegramUrl: string; whatsappUrl: string }
 
-const TABS = ['pending', 'offers', 'suspended', 'approved', 'rejected', 'payments', 'reports', 'deals'] as const;
+const TABS = ['pending', 'offers', 'checks', 'suspended', 'approved', 'rejected', 'payments', 'reports', 'deals'] as const;
 type Tab = (typeof TABS)[number];
 
 const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
@@ -28,6 +29,7 @@ export default function AdminPage() {
   const [reports, setReports] = useState<Report[] | null>(null);
   const [deals, setDeals] = useState<Deals | null>(null);
   const [offers, setOffers] = useState<OfferChange[] | null>(null);
+  const [checks, setChecks] = useState<Check[] | null>(null);
   const [msg, setMsg] = useState('');
   const origin = typeof window === 'undefined' ? '' : window.location.origin;
 
@@ -46,6 +48,7 @@ export default function AdminPage() {
     else if (tab === 'reports') setReports(await get('/api/admin/reports'));
     else if (tab === 'deals') setDeals(await get('/api/admin/deals'));
     else if (tab === 'offers') setOffers(await get('/api/admin/offers'));
+    else if (tab === 'checks') setChecks((await get('/api/admin/checks'))?.flags ?? null);
     else setRows(await get(`/api/admin/listings?status=${tab}`));
   }, [token, tab, get]);
   useEffect(() => { load(); }, [load]);
@@ -151,7 +154,27 @@ export default function AdminPage() {
         </>
       )}
 
-      {!['payments', 'reports', 'deals', 'offers'].includes(tab) && (
+      {tab === 'checks' && (
+        <>
+          <p className="muted">
+            Shops whose views jumped far above normal in the last 24 hours, mostly from a few networks or with almost
+            no card opens. The owner sees &ldquo;Checking&rdquo; instead of the views number until the jump passes.
+          </p>
+          {checks?.length === 0 && <p className="muted">Nothing unusual.</p>}
+          {checks?.map((c) => (
+            <div key={c.listingId} className="admin-item">
+              <b>{c.name}</b>
+              <span>{c.views24h} people saw it in 24 h · usual day {c.baselineDaily.toFixed(1)}</span>
+              <span className="muted">
+                Top 3 networks: {Math.round(c.top3Share * 100)}% of views · opened the card: {Math.round(c.openRate * 100)}%
+              </span>
+              <span className="muted">If the shop is behind it, suspend it from the approved tab.</span>
+            </div>
+          ))}
+        </>
+      )}
+
+      {!['payments', 'reports', 'deals', 'offers', 'checks'].includes(tab) && (
         <>
           {rows?.length === 0 && <p className="muted">Nothing here.</p>}
           {rows?.map((r) => (

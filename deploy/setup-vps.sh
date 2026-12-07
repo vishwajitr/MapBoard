@@ -26,4 +26,7 @@ sudo -u postgres psql -d mapboard -c 'CREATE EXTENSION IF NOT EXISTS postgis; CR
 [ -f .env.local ] || cp .env.example .env.local
 echo "Now edit .env.local: DATABASE_URL=postgres://mapboard:<password>@localhost:5432/mapboard, ADMIN_TOKEN, UPI_VPA, PUBLIC_URL"
 echo "Then run: npm ci && npm run db:migrate && npm run db:seed && npm run build && pm2 start deploy/ecosystem.config.cjs && pm2 save && pm2 startup"
-echo "Cron for the Monday job:  crontab -e  →  30 3 * * 1 cd $(pwd) && npm run report:weekly >> /var/log/mapboard-weekly.log 2>&1"
+echo "Set EVENT_SECRET in .env.local to: $(openssl rand -hex 32)"
+echo "Cron (crontab -e):"
+echo "  30 3 * * 1 cd $(pwd) && npm run report:weekly >> /var/log/mapboard-weekly.log 2>&1"
+echo "  15 21 * * * cd $(pwd) && npm run daily >> /var/log/mapboard-daily.log 2>&1"

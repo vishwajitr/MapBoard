@@ -48,10 +48,11 @@ npm run dev
 npm test                     # rule engine + stats wording
 ```
 
-Monday job (cron on the VPS, 9:00 IST):
+Cron on the VPS (Monday reports at 9:00 IST; daily cleanup at 2:45 IST):
 
 ```bash
 30 3 * * 1 cd /path/to/MapBoard && npm run report:weekly
+15 21 * * * cd /path/to/MapBoard && npm run daily
 ```
 
 It expires finished plans, frees billboard slots held by bookings left unpaid for 7 days, and prints each report with a Send link. The same list is in `/admin` › reports.
@@ -59,6 +60,17 @@ It expires finished plans, frees billboard slots held by bookings left unpaid fo
 ## Offer changes need your approval
 
 When an owner edits their offer on `/my/<token>`, the old offer stays live and you get an email with a review link (at most one email per shop every 15 minutes). The link opens a page showing the current and new offer side by side, with Approve and Reject buttons. Opening the link changes nothing, so email scanners can't approve by accident. If the owner edits again before you decide, the same link shows the latest text, and an Approve for text you didn't see is refused. Without email set up, use `/admin` › offers.
+
+## Shop numbers can't be faked
+
+Every number on a shop's stats page and Monday report is distinct people, counted only when:
+
+- the visitor id was issued and signed by the server (ids can't be made up),
+- the server actually showed that shop to that visitor (a signed receipt from the map data, valid 2–4 hours),
+- it isn't a bot or another website, and
+- the same phone or Wi-Fi network has added at most 5 people to that shop for that action today.
+
+Networks are told apart by a keyed hash that changes daily and is wiped after 2 days. No IP address is stored. If a shop's views still jump more than 5× above normal, mostly from a few networks or with almost no card opens, it shows in `/admin` › checks, and the owner sees "Checking" instead of the views number until the jump passes. Set `EVENT_SECRET` in production, and run `npm run daily` from cron.
 
 ## Deploy on your VPS (Hostinger or any Ubuntu server)
 

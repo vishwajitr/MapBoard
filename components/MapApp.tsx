@@ -5,7 +5,7 @@ import * as maplibregl from 'maplibre-gl';
 import type { Map as MLMap, Marker } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Category, Feed, FeedItem } from '@/lib/types';
-import { savedIds, sessionId, toggleSaved, track, trackViewOnce } from '@/lib/client';
+import { rememberReceipts, savedIds, sessionId, setSession, toggleSaved, track, trackViewOnce } from '@/lib/client';
 import { categoryIcon, type IconName } from '@/lib/icons';
 import { AREA_LAT, AREA_LNG, MAP_STYLE } from '@/lib/mapStyle';
 import Icon from './Icon';
@@ -116,6 +116,8 @@ export default function MapApp() {
       const res = await fetch(`/api/feed?${qs}`);
       if (!res.ok) throw new Error(String(res.status));
       const data: Feed = await res.json();
+      setSession(data.session);
+      rememberReceipts([...data.pins, ...data.billboards, data.spotlight, data.dealOfTheDay], data.session);
       if (seq !== fetchSeq.current) return;
       setFeed(data);
       // The server shows a spotlight once per session; keep it for the rest of this visit.
@@ -143,10 +145,13 @@ export default function MapApp() {
     // Shared links and QR standees: /?shop=<listing id> opens that shop's card.
     const shopId = new URLSearchParams(window.location.search).get('shop');
     if (shopId) {
-      fetch(`/api/listings/${encodeURIComponent(shopId)}`)
+      fetch(`/api/listings/${encodeURIComponent(shopId)}?sessionId=${encodeURIComponent(sessionId())}`)
         .then((r) => (r.ok ? r.json() : null))
-        .then((item: FeedItem | null) => {
-          if (!item) { setError('That shop is not on the map right now.'); return; }
+        .then((data: { item: FeedItem; session: string } | null) => {
+          if (!data) { setError('That shop is not on the map right now.'); return; }
+          const { item } = data;
+          setSession(data.session);
+          rememberReceipts([item], data.session);
           m.jumpTo({ center: [item.listing.lng, item.listing.lat], zoom: 17 });
           open(item);
         })

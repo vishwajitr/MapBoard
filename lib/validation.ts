@@ -49,13 +49,14 @@ export const signupSchema = z
 export type SignupInput = z.infer<typeof signupSchema>;
 
 export const eventsSchema = z.object({
-  sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  sessionId: z.string().max(80),
   events: z
     .array(
       z.object({
         listingId: z.string().uuid(),
         placementId: z.string().uuid().nullable().optional(),
         type: z.enum(['view', 'tap', 'call', 'whatsapp', 'directions', 'instagram', 'save', 'report']),
+        receipt: z.string().max(32).optional(), // proof the server showed this shop to this visitor
       }),
     )
     .min(1)
@@ -71,5 +72,5 @@ export const feedQuerySchema = z.object({
     .transform((s) => (s ? s.split(',').filter(Boolean) : []))
     .pipe(z.array(z.enum(CATEGORIES))),
   openNow: z.enum(['1', '0', 'true', 'false']).optional().transform((v) => v === '1' || v === 'true'),
-  sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  sessionId: z.string().max(80).optional(), // server-signed; a missing or invalid one starts a new visit
 });

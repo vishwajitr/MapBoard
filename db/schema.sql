@@ -115,3 +115,14 @@ ALTER TABLE listings ADD COLUMN IF NOT EXISTS pending_offer_at TIMESTAMPTZ;
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS offer_review_token TEXT UNIQUE;
 -- When the admin was last emailed about this listing's pending offer (throttles mail).
 ALTER TABLE listings ADD COLUMN IF NOT EXISTS offer_mail_at TIMESTAMPTZ;
+
+-- Fake-count protection (lib/signing.ts).
+-- net_key: daily-rotating keyed hash of network address + browser type; never the IP itself.
+-- Wiped after 2 days by `npm run daily`.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS net_key TEXT;
+ALTER TABLE events ADD COLUMN IF NOT EXISTS day DATE NOT NULL DEFAULT (now() AT TIME ZONE 'Asia/Kolkata')::date;
+-- A person counts once per shop, action and day (views are kept per load for the billboard cap).
+CREATE UNIQUE INDEX IF NOT EXISTS events_once_per_day_uix
+  ON events (listing_id, session_id, type, day) WHERE type <> 'view';
+CREATE INDEX IF NOT EXISTS events_netcap_idx ON events (listing_id, day, type, net_key);
+CREATE INDEX IF NOT EXISTS events_netkey_cleanup_idx ON events (created_at) WHERE net_key IS NOT NULL;

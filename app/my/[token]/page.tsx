@@ -53,6 +53,15 @@ export default async function MyShop({ params, searchParams }: {
       <section className="stat-grid">
         {TILES.map((t) => {
           const c = changeText(s.now[t.key], s.before[t.key]);
+          if (t.key === 'saw' && s.underReview) {
+            return (
+              <div key={t.key} className="stat">
+                <strong>Checking</strong>
+                <span className="stat-label">{t.label}</span>
+                <span className="muted">Views jumped unusually today. We are checking them so your numbers stay real.</span>
+              </div>
+            );
+          }
           return (
             <div key={t.key} className="stat">
               <strong>{fmt(s.now[t.key])}</strong>
@@ -63,7 +72,7 @@ export default async function MyShop({ params, searchParams }: {
           );
         })}
       </section>
-      <p className="muted">&ldquo;Before&rdquo; means the {days} days before that.</p>
+      <p className="muted">All numbers are people, not clicks: someone who taps three times counts once. &ldquo;Before&rdquo; means the {days} days before that.</p>
 
       <OfferForm token={token} live={s.listing.offer} pending={s.listing.pending_offer} />
 

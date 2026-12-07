@@ -39,6 +39,8 @@ export interface Candidate {
 export interface FeedItem extends Candidate {
   rank: number;
   openNow: boolean | null;
+  /** Signed proof that the server showed this shop to this visitor (lib/signing.ts). */
+  receipt?: string;
 }
 
 export interface Feed {
@@ -46,4 +48,6 @@ export interface Feed {
   billboards: FeedItem[];
   spotlight: FeedItem | null;
   dealOfTheDay: FeedItem | null;
+  /** The visitor id to use from now on (server-signed). */
+  session?: string;
 }

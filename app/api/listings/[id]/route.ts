@@ -5,11 +5,15 @@ import { bad } from '@/lib/http';
 import { rowToListing } from '@/lib/queries';
 import { isOpenAt } from '@/lib/ruleEngine';
 import type { FeedItem } from '@/lib/types';
+import { ensureSession, receipt } from '@/lib/signing';
 
 export const dynamic = 'force-dynamic';
 
-/** GET /api/listings/<id>: one approved listing, for shared links and QR standees (/?shop=<id>). */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+/**
+ * GET /api/listings/<id>?sessionId=…: one approved listing, for shared links and QR standees
+ * (/?shop=<id>). Opening a shared link counts as being shown the shop, so it carries a receipt.
+ */
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!z.string().uuid().safeParse(id).success) return bad('Not found', 404);
   const res = await pool().query(
@@ -35,5 +39,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     distanceM: -1, // unknown: the visitor's location is not sent
     rank: 0, openNow: isOpenAt(listing.hoursOpen, listing.hoursClose, new Date()),
   };
-  return NextResponse.json(item);
+  const session = ensureSession(new URL(req.url).searchParams.get('sessionId'));
+  item.receipt = receipt(session, listing.id);
+  return NextResponse.json({ item, session }, { headers: { 'Cache-Control': 'no-store' } });
 }
