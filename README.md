@@ -57,6 +57,25 @@ Cron on the VPS (Monday reports at 9:00 IST; daily cleanup at 2:45 IST):
 
 It expires finished plans, frees billboard slots held by bookings left unpaid for 7 days, and prints each report with a Send link. The same list is in `/admin` › reports.
 
+## Web app and Android app
+
+One codebase serves both:
+
+- **Web app:** the Next.js site. It works in any browser, and Chrome on Android offers "Add to Home screen" (PWA).
+- **Android app** (`android/`): a Trusted Web Activity. It opens the web app full-screen in the phone's Chrome, with an in-app WebView fallback, so every web deploy updates the app too. Shop links and QR standees open in the app when it's installed.
+
+GitHub Actions (`.github/workflows/android.yml`) builds the APK, to share directly, and the AAB, for the Play Store. It runs on every change under `android/`, or by hand from Actions › Android app › Run workflow. Download both from the run's **Artifacts**.
+
+One-time setup:
+
+1. Deploy the web app on your domain over HTTPS.
+2. In GitHub › Settings › Secrets and variables › Actions, add the variable `MAPBOARD_HOST` = your domain (e.g. `mapboard.in`).
+3. On your computer, run `scripts/android-keystore.sh` and add the 4 secrets it prints. Back up the `.jks` file and its password: without them the Play Store app can never be updated.
+4. Run the workflow. Copy `ANDROID_CERT_SHA256` from the run summary into the server's `.env.local` and restart. `/.well-known/assetlinks.json` then proves the app and site belong together, so the browser bar disappears.
+5. Play Store: upload the `.aab` (one-time $25 developer account). With Play App Signing, add Play's "App signing key" SHA-256 to `ANDROID_CERT_SHA256` too, comma-separated.
+
+Until steps 1–3 are done, builds are debug-signed and point at a placeholder domain: they're for checking that the build works, not for users.
+
 ## Offer changes need your approval
 
 When an owner edits their offer on `/my/<token>`, the old offer stays live and you get an email with a review link (at most one email per shop every 15 minutes). The link opens a page showing the current and new offer side by side, with Approve and Reject buttons. Opening the link changes nothing, so email scanners can't approve by accident. If the owner edits again before you decide, the same link shows the latest text, and an Approve for text you didn't see is refused. Without email set up, use `/admin` › offers.
