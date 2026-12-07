@@ -1,0 +1,10 @@
+{
+  "name": "MapBoard · Mira Road",
+  "short_name": "MapBoard",
+  "description": "Today's deals and new places near you, on one map.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f3ec",
+  "theme_color": "#16301f",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

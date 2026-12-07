@@ -1,0 +1,155 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+
+interface Placement { id: string; format: string; zone: string | null; price: number; days: number; status: string; paid: boolean }
+interface Row {
+  id: string; kind: string; name: string; category: string; phone: string; wa: string; instagram: string | null;
+  photo_url: string | null; reel_url: string | null; offer: string | null; address: string | null; owner_token: string;
+  location_source: string; gps_accuracy_m: number | null; reports_count: number; created_at: string;
+  lat: number; lng: number; placements: Placement[];
+}
+interface Payment { id: string; format: string; price_inr: number; upi_utr_claimed: string | null; name: string; phone: string }
+interface Report { listingId: string; name: string; phone: string; text: string; sendUrl: string }
+
+const TABS = ['pending', 'suspended', 'approved', 'rejected', 'payments', 'reports'] as const;
+type Tab = (typeof TABS)[number];
+
+const wa = (phone: string, text: string) => `https://wa.me/${phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+
+export default function AdminPage() {
+  const [token, setToken] = useState('');
+  const [tab, setTab] = useState<Tab>('pending');
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [payments, setPayments] = useState<Payment[] | null>(null);
+  const [reports, setReports] = useState<Report[] | null>(null);
+  const [msg, setMsg] = useState('');
+  const origin = typeof window === 'undefined' ? '' : window.location.origin;
+
+  useEffect(() => setToken(localStorage.getItem('mb_admin') ?? ''), []);
+
+  const get = useCallback(async (url: string) => {
+    const res = await fetch(url, { headers: { 'x-admin-token': token } });
+    if (res.status === 401) { setMsg('Wrong admin token'); return null; }
+    setMsg('');
+    return res.json();
+  }, [token]);
+
+  const load = useCallback(async () => {
+    if (!token) return;
+    if (tab === 'payments') setPayments(await get('/api/admin/payments'));
+    else if (tab === 'reports') setReports(await get('/api/admin/reports'));
+    else setRows(await get(`/api/admin/listings?status=${tab}`));
+  }, [token, tab, get]);
+  useEffect(() => { load(); }, [load]);
+
+  async function post(url: string, body: object) {
+    const res = await fetch(url, {
+      method: 'POST', headers: { 'x-admin-token': token, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    setMsg(res.ok ? `Done · ${data.activated ?? 0} plan(s) went live` : data.error);
+    load();
+  }
+
+  const act = (id: string, action: 'approve' | 'reject' | 'suspend') => {
+    const note = action === 'approve' ? undefined : prompt('Reason (you can send it to the shop):') ?? undefined;
+    post('/api/admin/listings', { id, action, note });
+  };
+
+  const welcome = (r: Row) => {
+    const pay = r.placements.find((p) => p.price > 0 && !p.paid && p.status === 'pending');
+    return wa(r.wa, [
+      `Your shop ${r.name.replace(/^\[Demo\]\s*/, '')} is live on MapBoard!`,
+      `See how many people saw, opened and saved your deal, and change your offer, here: ${origin}/my/${r.owner_token}`,
+      pay ? `Pay ₹${pay.price} by UPI to start your plan: ${origin}/pay/${pay.id}` : '',
+      'Keep this link private.',
+    ].filter(Boolean).join('\n\n'));
+  };
+
+  return (
+    <main className="page">
+      <h1>MapBoard admin</h1>
+      <label className="field">Admin token
+        <input className="input" type="password" value={token}
+          onChange={(e) => { setToken(e.target.value); localStorage.setItem('mb_admin', e.target.value); }} /></label>
+      <div className="tabs">
+        {TABS.map((s) => <button key={s} className={`chip ${tab === s ? 'on' : ''}`} onClick={() => setTab(s)}>{s}</button>)}
+      </div>
+      {msg && <p className="muted" role="status">{msg}</p>}
+
+      {tab === 'payments' && (
+        <>
+          <p className="muted">Approved shops with an unpaid plan. Check the UTR against your bank or UPI app, then mark it paid.</p>
+          {payments?.length === 0 && <p className="muted">Nothing to collect.</p>}
+          {payments?.map((p) => (
+            <div key={p.id} className="admin-item">
+              <b>{p.name}</b>
+              <span className="muted">{p.format} · ₹{p.price_inr} · {p.phone}</span>
+              <span>{p.upi_utr_claimed ? `Shop says paid · UTR ${p.upi_utr_claimed}` : 'Not paid yet'}</span>
+              <div className="row">
+                <button className="btn primary" onClick={() => confirm(`Mark ₹${p.price_inr} from ${p.name} as received?`) && post('/api/admin/payments', { placementId: p.id })}>
+                  Mark paid
+                </button>
+                <a className="btn wa" target="_blank" rel="noreferrer"
+                  href={wa(p.phone, `Your MapBoard ${p.format} is ready. Pay ₹${p.price_inr} by UPI here: ${origin}/pay/${p.id}`)}>
+                  Send pay link
+                </a>
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+
+      {tab === 'reports' && (
+        <>
+          <p className="muted">Monday reports. Tap Send: WhatsApp opens with the message ready (free, no API needed).</p>
+          {reports?.map((r) => (
+            <div key={r.listingId} className="admin-item">
+              <b>{r.name}</b>
+              <pre style={{ whiteSpace: 'pre-wrap', margin: 0, fontSize: '0.8125rem' }}>{r.text}</pre>
+              <div className="row"><a className="btn wa" href={r.sendUrl} target="_blank" rel="noreferrer">Send on WhatsApp</a></div>
+            </div>
+          ))}
+        </>
+      )}
+
+      {tab !== 'payments' && tab !== 'reports' && (
+        <>
+          {rows?.length === 0 && <p className="muted">Nothing here.</p>}
+          {rows?.map((r) => (
+            <div key={r.id} className="admin-item">
+              <b>{r.name}</b>
+              <span className="muted">{r.kind} · {r.category} · {r.phone}{r.instagram && ` · @${r.instagram}`}</span>
+              {r.reports_count > 0 && <span className="error">{r.reports_count} people reported this listing</span>}
+              {r.offer && <span>Offer: {r.offer}</span>}
+              {r.address && <span className="muted">{r.address}</span>}
+              <span className="muted">
+                Location from {r.location_source}{r.gps_accuracy_m != null && ` (±${Math.round(r.gps_accuracy_m)} m)`} ·{' '}
+                <a href={`https://www.openstreetmap.org/?mlat=${r.lat}&mlon=${r.lng}#map=18/${r.lat}/${r.lng}`} target="_blank" rel="noreferrer">check on map</a>
+                {r.photo_url && <> · <a href={r.photo_url} target="_blank" rel="noreferrer">photo</a></>}
+                {r.reel_url && <> · <a href={r.reel_url} target="_blank" rel="noreferrer">reel</a></>}
+              </span>
+              {r.placements.map((p) => (
+                <span key={p.id} className="muted">
+                  Plan: {p.format}{p.zone && ` @ ${p.zone}`} · ₹{p.price} · {p.days} days · {p.status}{p.price > 0 && (p.paid ? ' · paid' : ' · unpaid')}
+                </span>
+              ))}
+              <div className="row">
+                {tab !== 'approved' && <button className="btn primary" onClick={() => act(r.id, 'approve')}>Approve</button>}
+                {tab === 'pending' && <button className="btn" onClick={() => act(r.id, 'reject')}>Reject</button>}
+                {tab === 'approved' && (
+                  <>
+                    <a className="btn wa" href={welcome(r)} target="_blank" rel="noreferrer">Send owner link</a>
+                    <a className="btn" href={`/my/${r.owner_token}`} target="_blank" rel="noreferrer">Owner stats</a>
+                    <button className="btn" onClick={() => act(r.id, 'suspend')}>Suspend</button>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </>
+      )}
+    </main>
+  );
+}

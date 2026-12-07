@@ -1,0 +1,60 @@
+# MapBoard
+
+A live map of one neighbourhood (Mira Road East first) where local shops and creators rent fixed-price
+billboards and promoted pins. Residents get today's deals within 2–3 km. Shops get a simple stats page and a Monday report.
+
+Design and UX plan (7 screens, clickable): https://claude.ai/artifact/HALcw1eSWsah8p77o2vUTE
+
+## What's in the MVP
+
+| Who | Page | What it does |
+| --- | --- | --- |
+| Residents | `/` | Map with pins, road billboards, filters (open now, within 1 km, category), deal of the day, Nearby list with one spotlight per visit, saved shops, shop card with Call / WhatsApp / Directions / Instagram, report button |
+| Shops & creators | `/join` | 2-step signup: details + GPS or pin location, then plan. Gets a private stats link |
+| Shop owner | `/my/<token>` | Plain-words stats: saw your shop, opened your card, saved your deal, calls + WhatsApp chats, directions, compared with the period before; change the offer line |
+| Shop owner | `/pay/<id>` | Pay by UPI (button + QR), then enter the UTR |
+| You | `/admin` | Approve / reject / suspend listings, send owner links, confirm UPI payments, send Monday reports by WhatsApp |
+
+The ad rule engine (`lib/ruleEngine.ts`) picks what each visitor sees. It ranks Boost above Creator above basic pins, then nearest first, and rotates tied boosts between visitors. Billboards are capped at 5 per road, with a per-visit view cap. Spotlight shows once per visit, within 2 km. Deal of the day rotates daily.
+
+## Free by default
+
+| Need | Free choice used | Optional paid upgrade |
+| --- | --- | --- |
+| Map tiles | [OpenFreeMap](https://openfreemap.org) (OpenStreetMap data, no key) + MapLibre GL | Self-host tiles, or a MapTiler style via `NEXT_PUBLIC_MAP_STYLE_URL` |
+| Database | Postgres + PostGIS on your own VPS | none |
+| Payments | UPI deep link + QR to your own UPI ID; you confirm the UTR in `/admin` | Razorpay (`lib/razorpay.ts`, ~2% per payment) for automatic confirmation |
+| Monday reports | `wa.me` links: `/admin` › reports, tap Send | WhatsApp Cloud API (Meta charges per template message) |
+| Owner login | Secret link per shop, no OTP or SMS cost | none |
+| Fonts and icons | Inter + Space Grotesk (SIL OFL), hand-written SVG icons | none |
+
+Nobody is charged while `PAYMENTS_ENABLED=false`: every plan is recorded at ₹0. The first 30 shops get a free 60-day Boost either way. Switch it on once the map has about 2,000 weekly users.
+
+## Run it
+
+Needs Node 20+ and Postgres 14+ with PostGIS 3.
+
+```bash
+cp .env.example .env.local   # set DATABASE_URL and ADMIN_TOKEN (16+ chars)
+npm install
+npm run db:migrate
+npm run db:seed              # area + 5 billboard roads
+npm run db:seed -- --demo    # optional: 8 "[Demo]" shops for local testing; never in production
+npm run dev
+npm test                     # rule engine + stats wording
+```
+
+Monday job (cron on the VPS, 9:00 IST):
+
+```bash
+30 3 * * 1 cd /path/to/MapBoard && npm run report:weekly
+```
+
+It expires finished plans, frees billboard slots held by bookings left unpaid for 7 days, and prints each report with a Send link. The same list is in `/admin` › reports.
+
+## Notes
+
+- Billboard road coordinates in `scripts/seed.ts` are approximate. Check each one on the map before selling it.
+- Location never leaves the visitor's phone, except as the map centre used to fetch nearby pins. The server stores no location and no personal data for residents. Events carry a random per-tab id only.
+- Listings with reports from 5 different visitors are paused automatically until you review them.
+- Directions open Google Maps as a plain link (free, no API key).
