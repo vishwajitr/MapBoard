@@ -25,6 +25,7 @@ const CREATOR_PLANS = [
 
 export default function JoinForm() {
   const formRef = useRef<HTMLFormElement>(null);
+  const errorsRef = useRef<HTMLDivElement>(null);
   const mapEl = useRef<HTMLDivElement>(null);
   const map = useRef<MLMap | null>(null);
   const marker = useRef<Marker | null>(null);
@@ -42,6 +43,10 @@ export default function JoinForm() {
   useEffect(() => {
     fetch('/api/zones').then((r) => (r.ok ? r.json() : [])).then(setZones).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (errors.length) errorsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }, [errors]);
 
   // The map only loads when needed (saves data on slow phones).
   useEffect(() => {
@@ -110,7 +115,11 @@ export default function JoinForm() {
       const res = await fetch('/api/listings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const data = await res.json();
       if (!res.ok) {
-        setErrors(data.issues ? data.issues.map((i: { path: string; message: string }) => `${i.path}: ${i.message}`) : [data.error]);
+        setErrors(data.issues
+          ? [...new Set(data.issues.map((i: { path: string; message: string }) =>
+              i.path === 'lat' || i.path === 'lng' ? i.message : `${i.path}: ${i.message}`,
+            ))]
+          : [data.error]);
         if (data.issues?.some((i: { path: string }) => !['plan', 'zoneId', 'headline', 'consent'].includes(i.path))) setStep(1);
         return;
       }
@@ -244,7 +253,7 @@ export default function JoinForm() {
             <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Live within a few hours. We will WhatsApp you when it is.</p>
           </>
         )}
-        {errors.length > 0 && <div className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}
+        {errors.length > 0 && <div ref={errorsRef} className="error" role="alert">{errors.map((e) => <div key={e}>{e}</div>)}</div>}
       </form>
     </>
   );

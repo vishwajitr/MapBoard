@@ -15,8 +15,9 @@ const url = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).trim().m
   .or(z.literal('').transform(() => undefined));
 
 // Mira Road–Bhayandar and surroundings. Widen when new areas launch.
-const lat = z.coerce.number().min(19.2).max(19.36);
-const lng = z.coerce.number().min(72.78).max(72.92);
+const locationRangeError = 'MapBoard is currently available in Mira Road East only. This pin is outside the covered area—move it into Mira Road East, or contact us if your shop is already here.';
+const lat = z.coerce.number().min(19.2, { error: locationRangeError }).max(19.36, { error: locationRangeError });
+const lng = z.coerce.number().min(72.78, { error: locationRangeError }).max(72.92, { error: locationRangeError });
 
 export const signupSchema = z
   .object({

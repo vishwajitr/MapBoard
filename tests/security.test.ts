@@ -24,4 +24,13 @@ describe('links from shops', () => {
     expect(safeUrl('/relative')).toBeNull();
     expect(safeUrl('https://x.com/a.jpg')).toBe('https://x.com/a.jpg');
   });
+
+  it('explains when a signup pin is outside the current coverage area', () => {
+    const result = signupSchema.safeParse({ ...base, lat: 19.19 });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.find((issue) => issue.path[0] === 'lat')?.message)
+        .toContain('MapBoard is currently available in Mira Road East only');
+    }
+  });
 });
