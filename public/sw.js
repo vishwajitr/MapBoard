@@ -1,7 +1,7 @@
 /* MapBoard service worker: makes the app installable and shows an offline
    page when there is no network. Deals and the map always come live from the
    network; only the app shell is cached. */
-const CACHE = 'mapboard-v1';
+const CACHE = 'sweetspots-v2';
 const SHELL = ['/offline.html', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

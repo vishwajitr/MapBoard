@@ -70,7 +70,7 @@ export default function AdminPage() {
   const welcome = (r: Row) => {
     const pay = r.placements.find((p) => p.price > 0 && !p.paid && p.status === 'pending');
     return wa(r.wa, [
-      `Your shop ${r.name.replace(/^\[Demo\]\s*/, '')} is live on MapBoard!`,
+      `Your shop ${r.name.replace(/^\[Demo\]\s*/, '')} is live on sweetspots.tech!`,
       `See how many people saw, opened and saved your deal, and change your offer, here: ${origin}/my/${r.owner_token}`,
       pay ? `Pay ₹${pay.price} by UPI to start your plan: ${origin}/pay/${pay.id}` : '',
       'Keep this link private.',
@@ -79,7 +79,7 @@ export default function AdminPage() {
 
   return (
     <main className="page">
-      <h1>MapBoard admin</h1>
+      <h1>sweetspots.tech admin</h1>
       <label className="field">Admin token
         <input className="input" type="password" value={token}
           onChange={(e) => { setToken(e.target.value); localStorage.setItem('mb_admin', e.target.value); }} /></label>
@@ -102,7 +102,7 @@ export default function AdminPage() {
                   Mark paid
                 </button>
                 <a className="btn wa" target="_blank" rel="noreferrer"
-                  href={wa(p.phone, `Your MapBoard ${p.format} is ready. Pay ₹${p.price_inr} by UPI here: ${origin}/pay/${p.id}`)}>
+                  href={wa(p.phone, `Your sweetspots.tech ${p.format} is ready. Pay ₹${p.price_inr} by UPI here: ${origin}/pay/${p.id}`)}>
                   Send pay link
                 </a>
               </div>

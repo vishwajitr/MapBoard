@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-/** Owner proposes a new offer. It goes live after MapBoard approves it (usually within a few hours). */
+/** Owner proposes a new offer. It goes live after sweetspots.tech approves it (usually within a few hours). */
 export default function OfferForm({ token, live, pending: initialPending }: { token: string; live: string | null; pending: string | null }) {
   const [offer, setOffer] = useState(initialPending ?? live ?? '');
   const [pending, setPending] = useState(initialPending);
@@ -37,7 +37,7 @@ export default function OfferForm({ token, live, pending: initialPending }: { to
         {state === 'saving' ? 'Sending…' : 'Send new offer for approval'}
       </button>
       {state === 'error' && <span className="error">Could not send. Try again.</span>}
-      <small className="muted">We check every offer so people can trust MapBoard. Usually approved within a few hours.</small>
+      <small className="muted">We check every offer so people can trust sweetspots.tech. Usually approved within a few hours.</small>
     </form>
   );
 }

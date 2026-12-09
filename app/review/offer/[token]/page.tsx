@@ -26,7 +26,7 @@ export default async function ReviewOffer({ params, searchParams }: {
 
   return (
     <main className="page review">
-      <span className="muted">MapBoard admin</span>
+      <span className="muted">sweetspots.tech admin</span>
       <h1>Offer change</h1>
       {done && DONE[done] && <p className={done === 'invalid' || done === 'changed' ? 'notice bad' : 'success'}>{DONE[done]}</p>}
       {!row && !done && <p className="notice bad">{DONE.invalid}</p>}

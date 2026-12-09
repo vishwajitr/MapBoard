@@ -211,7 +211,7 @@ export default function MapApp() {
     // Location stays on the device: it only moves the map.
     navigator.geolocation.getCurrentPosition(
       (p) => map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 16 }),
-      () => setError('Location is off. Showing Mira Road East.'),
+      () => setError('Location is off. Showing the default map area.'),
       { enableHighAccuracy: true, timeout: 8000 },
     );
   };
@@ -248,8 +248,8 @@ export default function MapApp() {
         <div className="brand">
           <span className="logo"><Icon name="logo" size={18} /></span>
           <div className="brand-text">
-            <strong>MapBoard</strong>
-            <span>Mira Road East</span>
+            <strong>sweetspots.tech</strong>
+            <span>Local deals across India</span>
           </div>
           <a className="join-link" href="/join">List your shop</a>
         </div>
@@ -361,7 +361,7 @@ function ListingCard({ item, saved, onSave, onClose }: { item: FeedItem; saved: 
   const act = (type: 'call' | 'whatsapp' | 'directions' | 'instagram') =>
     track({ listingId: l.id, placementId: item.placementId, type }, { flushNow: true });
   const [reported, setReported] = useState(false);
-  const wa = `https://wa.me/${digits(l.whatsapp ?? l.phone)}?text=${encodeURIComponent(`Hi, I saw ${cleanName(l.name)} on MapBoard.`)}`;
+  const wa = `https://wa.me/${digits(l.whatsapp ?? l.phone)}?text=${encodeURIComponent(`Hi, I saw ${cleanName(l.name)} on sweetspots.tech.`)}`;
   const photo = safeUrl(item.imageUrl) ?? safeUrl(l.photoUrl);
   const reel = safeUrl(l.reelUrl);
   const hours = hoursLabel(item);

@@ -1,7 +1,8 @@
-# MapBoard
+# sweetspots.tech
 
-A live map of one neighbourhood (Mira Road East first) where local shops and creators rent fixed-price
-billboards and promoted pins. Residents get today's deals within 2–3 km. Shops get a simple stats page and a Monday report.
+A live map of local shops and creators across India. Businesses can rent fixed-price promoted pins and neighborhood billboards where inventory is configured. Residents discover today's nearby deals within 2–3 km. Shops get a simple stats page and a Monday report.
+
+The first map view and initial billboard inventory are in Mira Road East; residents can use the location button to explore nearby listings anywhere in India. Shop pins are supported across India, while billboards are offered only within 6 km of configured road inventory.
 
 Design and UX plan (7 screens, clickable): https://claude.ai/artifact/HALcw1eSWsah8p77o2vUTE
 
@@ -13,10 +14,10 @@ Design and UX plan (7 screens, clickable): https://claude.ai/artifact/HALcw1eSWs
 | Shops & creators | `/join` | 2-step signup: details + GPS or pin location, then plan. Gets a private stats link |
 | Shop owner | `/my/<token>` | Plain-words stats: saw your shop, opened your card, saved your deal, calls + WhatsApp chats, directions, compared with the period before; send a new offer line for approval |
 | Shop owner | `/pay/<id>` | Pay by UPI (button + QR), then enter the UTR |
-| Shop counter | `/standee/<id>` | Printable A6 card: "Find our offers on MapBoard" + QR that opens the shop's card (`/?shop=<id>`) |
+| Shop counter | `/standee/<id>` | Printable A6 card: "Find our offers on sweetspots.tech" + QR that opens the shop's card (`/?shop=<id>`) |
 | You | `/admin` | Approve / reject / suspend listings, send owner links, print standees, confirm UPI payments, send Monday reports, copy today's deals round-up for Telegram / WhatsApp groups |
 
-The app is a PWA: residents can install it from Chrome ("Add to Home screen"), and it shows an offline screen without network.
+The app is a PWA: residents can install sweetspots.tech from Chrome ("Add to Home screen"), and it shows an offline screen without network. Listings are accepted across India; billboards can be booked only where local inventory has been configured.
 
 The ad rule engine (`lib/ruleEngine.ts`) picks what each visitor sees. It ranks Boost above Creator above basic pins, then nearest first, and rotates tied boosts between visitors. Billboards are capped at 5 per road, with a per-visit view cap. Spotlight shows once per visit, within 2 km. Deal of the day rotates daily.
 

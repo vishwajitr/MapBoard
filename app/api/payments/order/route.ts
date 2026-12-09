@@ -35,7 +35,7 @@ export async function POST(req: Request) {
     keyId: process.env.RAZORPAY_KEY_ID,
     orderId,
     amount: p.price_inr * 100,
-    name: 'MapBoard',
+    name: 'sweetspots.tech',
     description: `${p.format} for ${p.name}`,
     prefill: { contact: p.phone },
   });

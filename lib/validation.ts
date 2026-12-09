@@ -14,9 +14,12 @@ const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).optional().or(z.liter
 const url = z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).trim().max(500).optional()
   .or(z.literal('').transform(() => undefined));
 
-// Mira Road–Bhayandar and surroundings. Widen when new areas launch.
-const lat = z.coerce.number().min(19.2).max(19.36);
-const lng = z.coerce.number().min(72.78).max(72.92);
+// Approximate India bounds, including the island territories.
+const locationRangeError = 'sweetspots.tech supports listings across India. Move the pin to your business location within India.';
+const lat = z.coerce.number().min(6.5, { error: locationRangeError }).max(37.2, { error: locationRangeError });
+const lng = z.coerce.number().min(68.0, { error: locationRangeError }).max(97.5, { error: locationRangeError });
+
+export const zoneQuerySchema = z.object({ lat, lng });
 
 export const signupSchema = z
   .object({

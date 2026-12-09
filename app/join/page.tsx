@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import JoinForm from './JoinForm';
 
-export const metadata: Metadata = { title: 'List your shop on MapBoard' };
+export const metadata: Metadata = { title: 'List your shop on sweetspots.tech' };
 
 export default function JoinPage() {
   return (

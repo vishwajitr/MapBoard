@@ -6,7 +6,7 @@ import { upiConfigured, upiLink } from '@/lib/upi';
 import UtrForm from './UtrForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Pay for your MapBoard plan', robots: { index: false } };
+export const metadata: Metadata = { title: 'Pay for your sweetspots.tech plan', robots: { index: false } };
 
 const PLAN_NAME: Record<string, string> = { boost: 'Boost', creator: 'Creator pin', spotlight: 'Spotlight', billboard: 'Road billboard' };
 
@@ -48,7 +48,7 @@ export default async function Pay({ params }: { params: Promise<{ id: string }> 
 
   return (
     <main className="page">
-      <span className="muted">MapBoard · {name}</span>
+      <span className="muted">sweetspots.tech · {name}</span>
       <h1>{PLAN_NAME[p.format] ?? p.format} · ₹{p.price_inr}</h1>
       <p>{p.duration_days} days, starting when payment is confirmed. No auto-debit: you pay again only if you want to.</p>
       {body}

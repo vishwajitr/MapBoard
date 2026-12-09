@@ -6,9 +6,9 @@ import { pool } from '@/lib/db';
 import PrintButton from './PrintButton';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'MapBoard QR standee', robots: { index: false } };
+export const metadata: Metadata = { title: 'sweetspots.tech QR standee', robots: { index: false } };
 
-/** A printable A6 card for the shop counter: "Find our offers on MapBoard" + QR to the shop's card. */
+/** A printable A6 card for the shop counter: "Find our offers on sweetspots.tech" + QR to the shop's card. */
 export default async function Standee({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
@@ -26,8 +26,8 @@ export default async function Standee({ params }: { params: Promise<{ id: string
     <main className="standee-page">
       <PrintButton />
       <article className="standee">
-        <span className="standee-brand">MapBoard · Mira Road</span>
-        <h1>Find our offers on MapBoard</h1>
+        <span className="standee-brand">sweetspots.tech · India</span>
+        <h1>Find our offers on sweetspots.tech</h1>
         <p className="standee-shop">{name}</p>
         {/* QR markup comes from the qrcode library, not from user input. */}
         <div className="standee-qr" role="img" aria-label={`QR code for ${url}`} dangerouslySetInnerHTML={{ __html: svg }} />

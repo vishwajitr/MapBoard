@@ -6,7 +6,7 @@ import { LAUNCH, PLAN_FORMAT, PLANS, paymentsEnabled } from '@/lib/pricing';
 import { freeSlots } from '@/lib/placements';
 import { publicUrl, sendAdminMail } from '@/lib/mail';
 
-const AREA_ID = process.env.AREA_ID ?? 'mira-road-east';
+const AREA_ID = process.env.AREA_ID ?? 'india';
 
 /**
  * POST /api/listings: shop or creator signup (web form; the WhatsApp bot can
@@ -20,10 +20,12 @@ export async function POST(req: Request) {
 
   try {
     const result = await tx(async (c) => {
-      // One listing per phone number per area stops duplicate signups.
+      // Prevent duplicate listings nearby without blocking the same business in another Indian city.
       const dup = await c.query(
-        `SELECT 1 FROM listings WHERE area_id = $1 AND phone = $2 AND kind = $3 AND status <> 'rejected'`,
-        [AREA_ID, d.phone, d.kind],
+        `SELECT 1 FROM listings
+          WHERE phone = $1 AND kind = $2 AND status <> 'rejected'
+            AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography, 250)`,
+        [d.phone, d.kind, d.lat, d.lng],
       );
       if (dup.rowCount) throw new UserError('This number already has a listing. Message us on WhatsApp to change it.', 409);
 
@@ -75,7 +77,7 @@ export async function POST(req: Request) {
     });
     // Sent after the signup is saved; a mail failure is logged and never loses a signup.
     await sendAdminMail(
-      `MapBoard: new ${d.kind} to review: ${d.name}`,
+      `sweetspots.tech: new ${d.kind} to review: ${d.name}`,
       `${d.name} (${d.category}, ${d.phone}) signed up${result.placement ? ` with ${result.placement.format}` : ''}.\n` +
       `Offer: ${d.offer || '(none)'}\n\nReview it: ${publicUrl(req)}/admin`,
     );
