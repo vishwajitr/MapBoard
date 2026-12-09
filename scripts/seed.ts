@@ -1,5 +1,5 @@
 /**
- * Seeds the Mira Road East area and its billboard zones. With --demo it also
+ * Seeds India coverage plus Mira Road East's local billboard zones. With --demo it also
  * adds clearly labelled demo listings so the map has something to show in
  * development. Never run --demo against production.
  *
@@ -7,6 +7,7 @@
  */
 import { pool, tx } from '../lib/db';
 
+const INDIA = { id: 'india', name: 'India', lat: 20.5937, lng: 78.9629 };
 const AREA = { id: 'mira-road-east', name: 'Mira Road East', lat: 19.2813, lng: 72.8605 };
 
 // [id, road name, lat, lng, bearing, ₹/week]
@@ -36,6 +37,11 @@ async function main() {
     await c.query(
       `INSERT INTO areas (id, name, center) VALUES ($1, $2, ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography)
        ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, center = EXCLUDED.center`,
+      [INDIA.id, INDIA.name, INDIA.lat, INDIA.lng],
+    );
+    await c.query(
+      `INSERT INTO areas (id, name, center) VALUES ($1, $2, ST_SetSRID(ST_MakePoint($4, $3), 4326)::geography)
+       ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, center = EXCLUDED.center`,
       [AREA.id, AREA.name, AREA.lat, AREA.lng],
     );
     for (const [id, road, lat, lng, bearing, price] of ZONES) {
@@ -48,7 +54,7 @@ async function main() {
         [id, AREA.id, road, lat, lng, bearing, price],
       );
     }
-    console.log(`Area and ${ZONES.length} billboard zones ready.`);
+    console.log(`India coverage, Mira Road area, and ${ZONES.length} billboard zones ready.`);
 
     if (!demo) return;
     await c.query(`DELETE FROM listings WHERE name LIKE '[Demo]%'`);

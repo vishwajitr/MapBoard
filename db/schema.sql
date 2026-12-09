@@ -4,9 +4,10 @@
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
--- Neighbourhoods MapBoard runs in (Mira Road East first).
+-- Coverage regions MapBoard serves. India is seeded as the initial nationwide region;
+-- local billboard zones can still be configured by neighborhood.
 CREATE TABLE IF NOT EXISTS areas (
-  id          TEXT PRIMARY KEY,                 -- e.g. 'mira-road-east'
+  id          TEXT PRIMARY KEY,                 -- e.g. 'india' or 'mira-road-east'
   name        TEXT NOT NULL,
   center      GEOGRAPHY(POINT, 4326) NOT NULL,
   boundary    GEOGRAPHY(POLYGON, 4326),

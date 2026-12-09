@@ -36,13 +36,42 @@ export default function JoinForm() {
   const [pos, setPos] = useState<Pos | null>(null);
   const [showMap, setShowMap] = useState(false);
   const [zones, setZones] = useState<Zone[]>([]);
+  const [zonesLoading, setZonesLoading] = useState(false);
+  const [zoneLoadError, setZoneLoadError] = useState(false);
+  const zonesRequest = useRef<AbortController | null>(null);
   const [busy, setBusy] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
   const [done, setDone] = useState<null | { ownerUrl: string; paid: boolean }>(null);
 
-  useEffect(() => {
-    fetch('/api/zones').then((r) => (r.ok ? r.json() : [])).then(setZones).catch(() => {});
-  }, []);
+  async function loadZones(location: Pos) {
+    zonesRequest.current?.abort();
+    const controller = new AbortController();
+    zonesRequest.current = controller;
+    setZones([]);
+    setZonesLoading(true);
+    setZoneLoadError(false);
+    try {
+      const params = new URLSearchParams({ lat: String(location.lat), lng: String(location.lng) });
+      const res = await fetch(`/api/zones?${params}`, { signal: controller.signal });
+      if (!res.ok) throw new Error('Could not load billboard locations');
+      const nearby: Zone[] = await res.json();
+      if (controller.signal.aborted) return;
+      setZones(nearby);
+      if (!nearby.length) setPlan((current) => current === 'billboard_week' ? 'free' : current);
+    } catch {
+      if (controller.signal.aborted) return;
+      setZones([]);
+      setZoneLoadError(true);
+      setPlan((current) => current === 'billboard_week' ? 'free' : current);
+    } finally {
+      if (!controller.signal.aborted) setZonesLoading(false);
+    }
+  }
+
+  const setPosition = (location: Pos) => {
+    setPos(location);
+    void loadZones(location);
+  };
 
   useEffect(() => {
     if (errors.length) errorsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -55,7 +84,7 @@ export default function JoinForm() {
       container: mapEl.current, style: MAP_STYLE,
       center: pos ? [pos.lng, pos.lat] : [AREA_LNG, AREA_LAT], zoom: pos ? 17 : 15,
     });
-    m.on('click', (e) => setPos({ lat: e.lngLat.lat, lng: e.lngLat.lng, source: 'pin' }));
+    m.on('click', (e) => setPosition({ lat: e.lngLat.lat, lng: e.lngLat.lng, source: 'pin' }));
     map.current = m;
     return () => { m.remove(); map.current = null; marker.current = null; };
   }, [showMap]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -67,7 +96,7 @@ export default function JoinForm() {
       const mk = new maplibregl.Marker({ draggable: true, color: '#d9502b' }).setLngLat([pos.lng, pos.lat]).addTo(m);
       mk.on('dragend', () => {
         const ll = mk.getLngLat();
-        setPos({ lat: ll.lat, lng: ll.lng, source: 'pin' });
+        setPosition({ lat: ll.lat, lng: ll.lng, source: 'pin' });
       });
       marker.current = mk;
     } else {
@@ -79,7 +108,7 @@ export default function JoinForm() {
     if (!navigator.geolocation) { setShowMap(true); return; }
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        setPos({ lat: p.coords.latitude, lng: p.coords.longitude, source: 'gps', acc: p.coords.accuracy });
+        setPosition({ lat: p.coords.latitude, lng: p.coords.longitude, source: 'gps', acc: p.coords.accuracy });
         setShowMap(true);
         map.current?.flyTo({ center: [p.coords.longitude, p.coords.latitude], zoom: 17 });
       },
@@ -141,7 +170,7 @@ export default function JoinForm() {
         {done.paid && <p>You pay by UPI only after it is approved. No auto-debit.</p>}
         <p><b>Your private stats page:</b> see how many people saw, opened and saved your deal, and change your offer any time.</p>
         <a className="btn primary" href={done.ownerUrl}>Open my stats page</a>
-        <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`My MapBoard stats: ${link}`)}`} target="_blank" rel="noreferrer">
+        <a className="btn wa" href={`https://wa.me/?text=${encodeURIComponent(`My sweetspots.tech stats: ${link}`)}`} target="_blank" rel="noreferrer">
           Save the link to my WhatsApp
         </a>
         <p className="muted">Keep this link private. Anyone with it can change your offer.</p>
@@ -149,7 +178,11 @@ export default function JoinForm() {
     );
   }
 
-  const plans = kind === 'creator' ? CREATOR_PLANS : SHOP_PLANS;
+  const plans = kind === 'creator'
+    ? CREATOR_PLANS
+    : zones.length > 0
+      ? SHOP_PLANS
+      : SHOP_PLANS.filter((p) => p.id !== 'billboard_week');
 
   return (
     <>
@@ -218,6 +251,9 @@ export default function JoinForm() {
             <button type="button" className="link" style={{ justifySelf: 'start' }} onClick={() => setStep(1)}>Back</button>
             <h1>Choose a plan</h1>
             <p className="muted">Weekly prices. You pay by UPI only after we approve your listing. No auto-debit, stop any week.</p>
+            {kind === 'shop' && zonesLoading && <p className="muted" role="status">Checking billboard availability near this pin…</p>}
+            {kind === 'shop' && !zonesLoading && zoneLoadError && <p className="error" role="alert">Could not check nearby billboard availability. You can still choose another plan.</p>}
+            {kind === 'shop' && !zonesLoading && !zoneLoadError && zones.length === 0 && <p className="muted">No billboard locations are set up near this pin yet. Other plans are available across India.</p>}
             <div className="plans" role="radiogroup" aria-label="Plans">
               {plans.map((p) => (
                 <label key={p.id} className="plan">
@@ -247,7 +283,7 @@ export default function JoinForm() {
             )}
             <label className="consent">
               <input type="checkbox" name="consent" required />
-              <span>My details are correct, I run this business, and my listing follows MapBoard rules: no alcohol, tobacco, gambling, adult or misleading offers.</span>
+              <span>My details are correct, I run this business, and my listing follows sweetspots.tech rules: no alcohol, tobacco, gambling, adult or misleading offers.</span>
             </label>
             <button className="btn primary" disabled={busy}>{busy ? 'Sending…' : 'Submit for review'}</button>
             <p className="muted" style={{ textAlign: 'center', margin: 0 }}>Live within a few hours. We will WhatsApp you when it is.</p>

@@ -22,7 +22,7 @@ const cleanName = (n: string) => n.replace(/^\[Demo\]\s*/, '');
 /** Plain-text Monday report. Also the body variables for the WhatsApp template. */
 export function reportText(s: WeeklyStats, publicUrl: string): string {
   const lines = [
-    `MapBoard weekly report for ${cleanName(s.name)}`,
+    `sweetspots.tech weekly report for ${cleanName(s.name)}`,
     `Last 7 days:`,
     `- ${n(s.views, 'person', 'people')} saw your shop`,
     `- ${n(s.taps, 'person', 'people')} opened your card`,

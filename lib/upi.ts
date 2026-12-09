@@ -12,10 +12,10 @@ export function upiConfigured() {
 export function upiLink(amountInr: number, ref: string): string {
   const params = new URLSearchParams({
     pa: process.env.UPI_VPA ?? '',
-    pn: process.env.UPI_PAYEE_NAME ?? 'MapBoard',
+    pn: process.env.UPI_PAYEE_NAME ?? 'sweetspots.tech',
     am: amountInr.toFixed(2),
     cu: 'INR',
-    tn: `MapBoard ${ref}`,
+    tn: `sweetspots.tech ${ref}`,
   });
   return `upi://pay?${params.toString()}`;
 }

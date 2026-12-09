@@ -3,8 +3,8 @@ import './globals.css';
 import RegisterSW from '@/components/RegisterSW';
 
 export const metadata: Metadata = {
-  title: 'MapBoard · Deals near you in Mira Road',
-  description: "Today's deals, new places and local creators within 2–3 km, on one map.",
+  title: 'sweetspots.tech · Local deals across India',
+  description: "Discover local shops, creators, and today's deals near you across India.",
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon.svg', apple: '/icon.svg' },
 };

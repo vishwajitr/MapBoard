@@ -1,7 +1,7 @@
 {
-  "name": "MapBoard · Mira Road",
-  "short_name": "MapBoard",
-  "description": "Today's deals and new places near you, on one map.",
+  "name": "sweetspots.tech",
+  "short_name": "sweetspots",
+  "description": "Local shops and today's deals across India, on one map.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f3ec",

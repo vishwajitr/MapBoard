@@ -5,7 +5,7 @@ import { changeText, ownerStats, type Counts } from '@/lib/ownerStats';
 import OfferForm from './OfferForm';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Your shop on MapBoard', robots: { index: false } };
+export const metadata: Metadata = { title: 'Your shop on sweetspots.tech', robots: { index: false } };
 
 const fmt = (n: number) => n.toLocaleString('en-IN');
 const PLAN_NAME: Record<string, string> = { boost: 'Boost', creator: 'Creator pin', spotlight: 'Spotlight', billboard: 'Road billboard' };
@@ -33,7 +33,7 @@ export default async function MyShop({ params, searchParams }: {
 
   return (
     <main className="page owner">
-      <span className="muted">Your shop on MapBoard</span>
+      <span className="muted">Your shop on sweetspots.tech</span>
       <h1>{name}</h1>
       {s.listing.status === 'pending' && <p className="notice">Your listing is being checked. It usually goes live within a few hours.</p>}
       {s.listing.status === 'suspended' && <p className="notice bad">Your listing is paused for review. Message us on WhatsApp.</p>}

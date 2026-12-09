@@ -29,7 +29,7 @@ export async function proposeOffer(db: Pool, ownerToken: string, offer: string, 
   const l = res.rows[0];
   if (l.send_mail) {
     await sendAdminMail(
-      `MapBoard: offer change from ${clean(l.name)}`,
+      `sweetspots.tech: offer change from ${clean(l.name)}`,
       [
         `${clean(l.name)} wants to change their offer.`,
         '',
